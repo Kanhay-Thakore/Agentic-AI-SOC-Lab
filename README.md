@@ -44,7 +44,7 @@ VMware VMnet8 NAT — 192.168.6.0/24
 └── Kali Linux 2025.2      192.168.6.130    Traffic generation, Wireshark, attacks
 ```
 
-### After Phase 5 (SOC Lab — Full)
+### Target Architecture (SOC Lab — Full)
 
 ```
 VMware VMnet8 NAT — 192.168.6.0/24
@@ -128,24 +128,23 @@ Every real SOC is defending Active Directory. AD is Microsoft's identity and acc
 - Active Directory Domain Services (AD DS)
 - DNS Server role (AD requires its own DNS)
 - Sysmon — Microsoft's free advanced logging agent (SwiftOnSecurity configuration — the industry standard)
-- Wazuh agent — forwards Windows event logs into your SIEM on Ubuntu
 
 **What you configure:**
-- Domain name: `soc.lab`
-- Domain Controller: `dc01.soc.lab` at 192.168.6.131
-- Organisational Units: IT Department, HR, Finance, Executives (simulates real enterprise)
-- User accounts: 8–10 fake employees across the OUs
-- Group Policy: password policy, audit policy, PowerShell script block logging
+- Domain name: `dchc.lab`
+- Domain Controller: `dc01.dchc.lab` at 192.168.6.131
+- Organisational Units: one `DCHC` OU containing Staff (Clinical, Counselling, Front Desk, Community Programs, IT), Computers, Groups and Disabled Users (simulates real enterprise)
+- User accounts: 10 fake employees across the department OUs, each in a department security group
+- Security settings on DC01: domain password and lockout policy (PowerShell), local audit policy (auditpol), and PowerShell script block logging (registry)
+- Moving the audit and logging settings into the Default Domain Controllers Policy GPO is a Phase 6 task
 
 **What you verify:**
 - Sysmon logs appearing in Windows Event Viewer
-- Wazuh agent checking in on the Ubuntu Wazuh dashboard
-- Windows security events (logins, policy changes) visible in SIEM in real time
+- Audit and PowerShell script block logging events (for example 4104) appearing locally in Event Viewer
 
 **Why this matters for RBC:** RBC runs a massive Active Directory environment across every branch and subsidiary including City National Bank. The JD mentions responding to incidents against "RBC's global environment." That environment is AD. Knowing how AD works, what logs it generates, and what attack activity looks like in those logs is foundational.
 
 **Resume line this produces:**  
-"Deployed Windows Server 2022 Active Directory domain controller with Sysmon telemetry forwarding to Wazuh SIEM, establishing Windows endpoint visibility for SOC detection engineering."
+"Deployed Windows Server 2022 Active Directory domain controller instrumented with advanced audit policy, PowerShell script block logging and Sysmon, establishing Windows endpoint telemetry for SOC detection engineering."
 
 **Estimated time to complete: 1–2 days**
 
@@ -156,6 +155,15 @@ Every real SOC is defending Active Directory. AD is Microsoft's identity and acc
 **Theme: Build the rules that generate alerts — this is what "triage analyst" actually means**
 
 A triage analyst's job is to look at alerts and decide what is real and what is noise. But before you can triage alerts you need alerts. Detection engineering is the craft of writing the rules that produce those alerts. Every alert in a real SOC is the output of a rule that someone wrote. Phase 6 teaches you to write those rules.
+
+**What you install:**
+- Wazuh on Ubuntu (manager, indexer and dashboard). The dashboard is a web page you open from your laptop or Kali at `https://192.168.6.129`, so Ubuntu stays headless
+- Wazuh agent on DC01 — forwards Windows event logs (Security, Sysmon, PowerShell) into your SIEM
+
+**Carried over from Phase 5:**
+- Move the audit policy and script block logging into the Default Domain Controllers Policy GPO, then re-verify with `auditpol /get`
+- Raise the Security event log size before the attack tests
+- Decide where network detection (Suricata) sits, since an IDS only sees traffic that passes it
 
 **What you attack (from Kali):**
 - Brute force SSH against Ubuntu
@@ -174,6 +182,11 @@ A triage analyst's job is to look at alerts and decide what is real and what is 
 - Rule 6: AD enumeration — excessive LDAP queries from non-DC host
 - Rule 7: Account lockout — Event ID 4740
 - Rule 8: New user created — Event ID 4720 (lateral movement indicator)
+
+**What you verify:**
+- Wazuh agent checking in on the Ubuntu Wazuh dashboard
+- Sysmon, Security and PowerShell logs from DC01 arriving in the SIEM
+- Windows security events (logins, policy changes) visible in the SIEM in real time
 
 **Every rule gets tagged to MITRE ATT&CK:**  
 - Brute force → T1110  
