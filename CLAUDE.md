@@ -1,65 +1,43 @@
-# CLAUDE.md
+# Agentic AI SOC Lab: project master
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+Coding style and behaviour rules live in the user-level CLAUDE.md. This file is only the project context. Keep it short.
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+## Mission
+Build a working SOC in a home lab: Wazuh SIEM, Shuffle SOAR, and a Python agent that triages Wazuh alerts with an LLM, against a real Active Directory domain attacked from Kali. Every phase is documented for interviews (RBC SOC JD; Sentry detection engineering; Finastra SOC Analyst). Keep to the plan in README.md and map the JDs in the docs.
 
-## 1. Think Before Coding
+## Lab
+- VMware VMnet8 NAT 192.168.6.0/24
+- Ubuntu 26.04, 192.168.6.129: Wazuh, later Shuffle and the Python agent. Headless.
+- Kali, 192.168.6.130: attacker
+- DC01, Windows Server 2022, 192.168.6.131: domain dchc.lab (NetBIOS DCHC), Sysmon, audit policy, PowerShell logging
+- Wazuh dashboard: https://192.168.6.129 (opened from the laptop or Kali browser)
+- Claude Code runs on the Windows laptop only, in this repo folder.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+## Status (update at the end of every phase)
+- Phase 5 done: AD, audit policy, script block logging, Sysmon, time sync. DC01 snapshot: AD-Phase5-complete.
+- Phase 6 in progress: installing Wazuh on Ubuntu, then the DC01 agent, then 8 detection rules.
+- Phases 7 to 10 not started (see README.md for scope).
+- Phase 8 model provider is undecided. Write the agent so the provider can be swapped.
 
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+## Where things are
+- phase 5/ and phase 6/ : one markdown doc per phase, SOP format
+- src/detection_rules/ : Wazuh rule XML
+- README.md : public story and JD mapping. Long, so read it only when the task needs it.
 
-## 2. Simplicity First
+## Conventions
+- Detection rules: one XML file per rule. MITRE ATT&CK ID in the rule's mitre block. A test note at the top as an XML comment: how it was tested (wazuh-logtest or a Kali attack) and the result.
+- Phase docs: goal, key decisions, SOPs (purpose, procedure, verification, rollback), troubleshooting, handoff. Every command gets a short "what it does" explanation.
+- One step at a time. Explain what and why. Wait for output before the next step.
 
-**Minimum code that solves the problem. Nothing speculative.**
+## Safety
+- Never read or write .env files. No passwords, API keys or tokens in the repo or in docs.
+- Do not SSH to DC01 or Kali. Ubuntu only, with a dedicated key, and only when asked.
+- Ask before commands that change the VMs. Snapshot before risky changes.
+- Do not install gateways, add-ons or MCP servers unless asked.
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+## Working rules for Claude Code
+- Read only what the task needs: this file, the current phase doc, and the files being edited. Do not scan the repo or read README.md unless asked.
+- Wazuh rule syntax: check the Wazuh docs or test with wazuh-logtest. Never say a rule works until it has been tested.
+- A phase is done when: the phase doc is written in SOP format, a VM snapshot is taken, the Status section above is updated, and rules are tested and committed.
+- In each phase doc add a short "Skills shown" section: RBC (SOC triage, SOAR, MITRE), Sentry (detection as code, Python, log ingestion), Finastra (SIEM monitoring, incident docs, playbooks).
+- Keep replies short. Ask before any step that changes a VM.
